@@ -216,9 +216,13 @@ async function init(router) {
     ensureDirectories();
 
     router.get('/status', async (req, res) => {
-        const data = await readData();
-        const imageFiles = (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file));
-        res.json({ ok: true, version: 1, schemaVersion: 1, storage: 'server', imageCount: imageFiles.length, frameCount: data.userFrames.length + data.charFrames.length, imageUrlPrefix: IMAGE_URL_PREFIX });
+        try {
+            const data = await readData();
+            const imageFiles = (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file));
+            res.json({ ok: true, version: 1, schemaVersion: 1, storage: 'server', imageCount: imageFiles.length, frameCount: data.userFrames.length + data.charFrames.length, imageUrlPrefix: IMAGE_URL_PREFIX });
+        } catch (error) {
+            sendError(res, 500, error.message);
+        }
     });
 
     router.get('/data', async (req, res) => {
@@ -273,9 +277,13 @@ async function init(router) {
     });
 
     router.get('/recovery/diagnose', async (req, res) => {
-        const data = await readData();
-        const files = await fsp.readdir(RECOVERY_DIR);
-        res.json({ ok: true, schemaVersion: 1, frameCount: data.userFrames.length + data.charFrames.length, imageCount: (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file)).length, snapshots: files.filter(file => file.endsWith('.json')).sort().reverse() });
+        try {
+            const data = await readData();
+            const files = await fsp.readdir(RECOVERY_DIR);
+            res.json({ ok: true, schemaVersion: 1, frameCount: data.userFrames.length + data.charFrames.length, imageCount: (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file)).length, snapshots: files.filter(file => file.endsWith('.json')).sort().reverse() });
+        } catch (error) {
+            sendError(res, 500, error.message);
+        }
     });
 
     router.post('/recovery/checkpoints', async (req, res) => {

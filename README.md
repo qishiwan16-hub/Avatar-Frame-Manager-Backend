@@ -2,6 +2,8 @@
 
 头像框管理器的 SillyTavern 服务器插件。配置、绑定关系和头像框元数据保存在 JSON 文件中，图片按 SHA-1 内容哈希单独存储，避免前端 IndexedDB 长期保存大量 Base64 图片造成卡顿。
 
+仓库：https://github.com/qishiwan16-hub/Avatar-Frame-Manager-Backend
+
 ## Termux 安装
 
 在 SillyTavern 根目录执行：
