@@ -1,5 +1,7 @@
 # Avatar Frame Manager Backend
 
+本插件为二次修改版本，原版作者：温水。
+
 头像框管理器的 SillyTavern 服务器插件。配置、绑定关系和头像框元数据保存在 JSON 文件中，图片按 SHA-1 内容哈希单独存储，避免前端 IndexedDB 长期保存大量 Base64 图片造成卡顿。
 
 仓库：https://github.com/qishiwan16-hub/Avatar-Frame-Manager-Backend
