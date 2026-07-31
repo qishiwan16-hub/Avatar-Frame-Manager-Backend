@@ -1,0 +1,13 @@
+{
+  "name": "avatar-frame-manager-backend",
+  "version": "1.0.0",
+  "description": "SillyTavern server plugin for Avatar Frame Manager storage",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node tests/storage.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
