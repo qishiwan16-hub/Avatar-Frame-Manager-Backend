@@ -71,6 +71,13 @@ async function call(router, method, route, req = {}) {
     assert.equal(status.body.imageCount, 1);
     assert.equal(status.body.frameCount, 1);
 
+    const themesDir = path.join(dataDir, 'themes');
+    await fsp.mkdir(themesDir, { recursive: true });
+    await fsp.writeFile(path.join(themesDir, 'night.json'), '{}');
+    await fsp.writeFile(path.join(themesDir, 'day.json'), '{}');
+    const themes = await call(router, 'get', '/themes', { user: { directories: { themes: themesDir } } });
+    assert.deepEqual(themes.body.themes.map(item => item.id), ['day', 'night']);
+
     const gc = await call(router, 'post', '/gc', { body: {} });
     assert.equal(gc.body.removed, 0);
     assert.equal(gc.body.kept, 1);

@@ -48,6 +48,7 @@ plugins/avatar-frame-manager/data/
 | --- | --- | --- |
 | GET | `/status` | 检查后端状态和数据数量 |
 | GET | `/data` | 读取配置、绑定和头像框列表 |
+| GET | `/themes` | 读取当前账户 `data/<账户>/themes` 下的 CSS 美化文件名 |
 | PUT | `/data` | 保存完整数据，自动分离 Base64 图片 |
 | POST | `/images` | 单独上传 Base64 图片 |
 | GET | `/images/:name` | 读取头像框图片 |

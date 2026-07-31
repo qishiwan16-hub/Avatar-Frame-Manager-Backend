@@ -234,6 +234,22 @@ async function init(router) {
         }
     });
 
+    router.get('/themes', async (req, res) => {
+        try {
+            const themesDirectory = req && req.user && req.user.directories && req.user.directories.themes;
+            if (!themesDirectory) return sendError(res, 404, 'Theme directory is unavailable', 'themes_unavailable');
+            const entries = await fsp.readdir(themesDirectory, { withFileTypes: true });
+            const themes = entries
+                .filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith('.json'))
+                .map(entry => entry.name.slice(0, -5))
+                .filter(name => name && name !== 'settings')
+                .sort((left, right) => left.localeCompare(right));
+            res.json({ ok: true, themes: themes.map(name => ({ id: name, name })) });
+        } catch (error) {
+            sendError(res, 500, error.message);
+        }
+    });
+
     router.put('/data', async (req, res) => {
         if (!isObject(req.body)) return sendError(res, 400, 'A JSON object is required', 'invalid_body');
         try {
