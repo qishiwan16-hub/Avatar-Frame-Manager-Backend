@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const info = {
     id: 'avatar-frame-manager',
     name: 'Avatar Frame Manager Storage',
-    description: 'Server-side storage for avatar frames, settings, and theme bindings.',
+    description: 'Server-side storage for avatar frames, settings, and theme-scoped presets.',
 };
 
 const DATA_DIR = path.join(__dirname, 'data');
@@ -62,7 +62,35 @@ function normalizeData(data) {
     const source = isObject(data) ? cloneJson(data) : {};
     source.userFrames = Array.isArray(source.userFrames) ? source.userFrames : [];
     source.charFrames = Array.isArray(source.charFrames) ? source.charFrames : [];
-    source.themeBindings = isObject(source.themeBindings) ? source.themeBindings : {};
+    source.presets = Array.isArray(source.presets) ? source.presets : [];
+    const bindings = isObject(source.themeBindings) ? source.themeBindings : {};
+    for (const [rawThemeId, rawBinding] of Object.entries(bindings)) {
+        const binding = isObject(rawBinding) ? rawBinding : {};
+        const themeId = String(binding.themeId || rawThemeId || '').trim();
+        if (!themeId) continue;
+        let preset = source.presets.find(item => isObject(item) && String(item.themeId || '').trim() === themeId);
+        if (!preset) {
+            preset = source.presets.find(item => isObject(item) && !String(item.themeId || '').trim() &&
+                (item.activeUserSrc || item.userFrameSrc || null) === (binding.userFrameSrc || binding.frameSrc || binding.src || null) &&
+                (item.activeCharSrc || item.charFrameSrc || null) === (binding.charFrameSrc || null));
+        }
+        if (!preset) {
+            preset = {
+                id: `afm-theme-${crypto.createHash('sha1').update(themeId).digest('hex').slice(0, 12)}`,
+                name: `${String(binding.themeName || themeId).trim()}（原绑定）`,
+                activeUserSrc: binding.userFrameSrc || binding.frameSrc || binding.src || null,
+                activeCharSrc: binding.charFrameSrc || null,
+                pseudoTarget: source.pseudoTarget === 'before' ? 'before' : 'after',
+                updatedAt: Number(binding.updatedAt) || Date.now(),
+            };
+            source.presets.push(preset);
+        }
+        preset.themeId = themeId;
+        preset.themeName = String(binding.themeName || themeId).trim() || themeId;
+        preset.isActive = true;
+    }
+    delete source.themeBindings;
+    source.schemaVersion = 2;
     return source;
 }
 
@@ -163,7 +191,7 @@ async function writeData(input) {
     const config = { ...normalized };
     delete config.userFrames;
     delete config.charFrames;
-    config.schemaVersion = 1;
+    config.schemaVersion = 2;
     config.updatedAt = new Date().toISOString();
     await writeJsonAtomic(USER_FRAMES_FILE, normalized.userFrames);
     await writeJsonAtomic(CHAR_FRAMES_FILE, normalized.charFrames);
@@ -219,7 +247,7 @@ async function init(router) {
         try {
             const data = await readData();
             const imageFiles = (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file));
-            res.json({ ok: true, version: 1, schemaVersion: 1, storage: 'server', imageCount: imageFiles.length, frameCount: data.userFrames.length + data.charFrames.length, imageUrlPrefix: IMAGE_URL_PREFIX });
+            res.json({ ok: true, version: 2, schemaVersion: 2, storage: 'server', imageCount: imageFiles.length, frameCount: data.userFrames.length + data.charFrames.length, imageUrlPrefix: IMAGE_URL_PREFIX });
         } catch (error) {
             sendError(res, 500, error.message);
         }
@@ -296,7 +324,7 @@ async function init(router) {
         try {
             const data = await readData();
             const files = await fsp.readdir(RECOVERY_DIR);
-            res.json({ ok: true, schemaVersion: 1, frameCount: data.userFrames.length + data.charFrames.length, imageCount: (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file)).length, snapshots: files.filter(file => file.endsWith('.json')).sort().reverse() });
+            res.json({ ok: true, schemaVersion: 2, frameCount: data.userFrames.length + data.charFrames.length, imageCount: (await fsp.readdir(IMAGES_DIR)).filter(file => IMAGE_NAME_RE.test(file)).length, snapshots: files.filter(file => file.endsWith('.json')).sort().reverse() });
         } catch (error) {
             sendError(res, 500, error.message);
         }

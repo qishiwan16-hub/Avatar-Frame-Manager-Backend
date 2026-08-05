@@ -53,6 +53,7 @@ async function call(router, method, route, req = {}) {
         userFrames: [{ name: 'User frame', src: png }],
         charFrames: [],
         activeUserSrc: png,
+        presets: [{ id: 'existing', name: 'Existing preset', activeUserSrc: png }],
         themeBindings: { dark: { themeId: 'dark', userFrameSrc: png } },
         userSettings: { top: -15, left: -15, width: 130, height: 130 },
     };
@@ -62,7 +63,12 @@ async function call(router, method, route, req = {}) {
     assert.equal(saved.body.ok, true);
     assert.match(saved.body.data.userFrames[0].src, /^\/api\/plugins\/avatar-frame-manager\/images\/[a-f0-9]{40}\.png$/);
     assert.equal(saved.body.data.activeUserSrc, saved.body.data.userFrames[0].src);
-    assert.equal(saved.body.data.themeBindings.dark.userFrameSrc, saved.body.data.userFrames[0].src);
+    assert.equal(saved.body.data.themeBindings, undefined);
+    assert.equal(saved.body.data.presets.length, 1);
+    assert.equal(saved.body.data.presets[0].id, 'existing');
+    assert.equal(saved.body.data.presets[0].themeId, 'dark');
+    assert.equal(saved.body.data.presets[0].isActive, true);
+    assert.equal(saved.body.data.presets[0].activeUserSrc, saved.body.data.userFrames[0].src);
 
     const loaded = await call(router, 'get', '/data', {});
     assert.deepEqual(loaded.body.data.userFrames, saved.body.data.userFrames);
@@ -70,6 +76,7 @@ async function call(router, method, route, req = {}) {
     const status = await call(router, 'get', '/status', {});
     assert.equal(status.body.imageCount, 1);
     assert.equal(status.body.frameCount, 1);
+    assert.equal(status.body.schemaVersion, 2);
 
     const themesDir = path.join(dataDir, 'themes');
     await fsp.mkdir(themesDir, { recursive: true });
